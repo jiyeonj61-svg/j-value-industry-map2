@@ -1,7 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getIndustry, industries, industriesByPriority } from "@/lib/industries";
+import {
+  getIndustry,
+  getIndustryBadge,
+  getIndustryById,
+  getRelatedIndustries,
+  industries,
+} from "@/lib/industries";
+
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return industries.map((industry) => ({ slug: industry.slug }));
@@ -19,12 +27,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       `${industry.title} 밸류체인`,
       `${industry.title} 관련 기업`,
       `${industry.title} 산업 구조`,
-      ...industry.tags,
+      ...industry.aliases,
+      ...industry.searchKeywords,
     ],
     alternates: { canonical: `/industries/${industry.slug}` },
     openGraph: {
       title: `${industry.title} 밸류체인 지도`,
-      description: industry.keyQuestion,
+      description: industry.investorQuestion,
       type: "article",
       url: `/industries/${industry.slug}`,
     },
@@ -36,23 +45,29 @@ export default async function IndustryDetailPage({ params }: { params: Promise<{
   const industry = getIndustry(slug);
   if (!industry) notFound();
 
-  const currentIndex = industriesByPriority.findIndex((item) => item.slug === industry.slug);
-  const previous = currentIndex > 0 ? industriesByPriority[currentIndex - 1] : null;
-  const next = currentIndex < industriesByPriority.length - 1 ? industriesByPriority[currentIndex + 1] : null;
-  const related = industries
-    .filter((item) => item.categoryId === industry.categoryId && item.slug !== industry.slug)
-    .slice(0, 3);
+  const currentIndex = industries.findIndex((item) => item.slug === industry.slug);
+  const previous = currentIndex > 0 ? industries[currentIndex - 1] : null;
+  const next = currentIndex < industries.length - 1 ? industries[currentIndex + 1] : null;
+  const related = getRelatedIndustries(industry, 4);
+  const parent = industry.parentIndustryId ? getIndustryById(industry.parentIndustryId) : undefined;
+  const badge = getIndustryBadge(industry);
+  const analysisDate = industry.analysisDate?.replaceAll("-", ".") ?? "기준일 미표시";
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: `${industry.title} 밸류체인 지도`,
     description: industry.description,
-    dateModified: industry.updatedAt,
+    dateModified: industry.analysisDate,
     inLanguage: "ko-KR",
     author: {
       "@type": "Organization",
       name: "J개미 가치투자연구소",
+    },
+    about: {
+      "@type": "Thing",
+      name: industry.title,
+      alternateName: [industry.englishTitle, ...industry.aliases],
     },
   };
 
@@ -65,7 +80,7 @@ export default async function IndustryDetailPage({ params }: { params: Promise<{
           <nav className="breadcrumbs" aria-label="현재 위치">
             <Link href="/">산업지도</Link>
             <span aria-hidden="true">/</span>
-            <span>{industry.category}</span>
+            <span>{industry.sector}</span>
             <span aria-hidden="true">/</span>
             <strong>{industry.title}</strong>
           </nav>
@@ -75,20 +90,27 @@ export default async function IndustryDetailPage({ params }: { params: Promise<{
               <div className="detail-badges">
                 <span className="industry-code large-code">{industry.code}</span>
                 <span className="detail-category">{industry.category}</span>
+                <span className={industry.isCore ? "hot-badge detail-map-badge" : "map-type-badge detail-map-badge"}>{badge}</span>
               </div>
               <h1>{industry.title}<small>{industry.englishTitle}</small></h1>
               <p className="detail-description">{industry.description}</p>
+              {parent ? (
+                <p className="parent-industry-link">
+                  상위 산업 <Link href={`/industries/${parent.slug}`}>{parent.title} →</Link>
+                </p>
+              ) : null}
             </div>
 
             <aside className="question-card">
               <span>투자자가 먼저 물어야 할 질문</span>
-              <p>“{industry.keyQuestion}”</p>
+              <p>“{industry.investorQuestion}”</p>
             </aside>
           </div>
 
           <div className="detail-meta-row">
-            <span>구조 분석 기준일 {industry.updatedAt.replaceAll("-", ".")}</span>
-            <span>{industry.flow.length}개 주요 단계</span>
+            <span>구조 분석 기준일 {analysisDate}</span>
+            <span>{industry.stages.length}개 주요 단계</span>
+            <span>{industry.sector} · {badge}</span>
             <span>투자 참고용</span>
           </div>
         </div>
@@ -106,13 +128,14 @@ export default async function IndustryDetailPage({ params }: { params: Promise<{
 
           <div className="value-chain-scroll" tabIndex={0} aria-label={`${industry.title} 밸류체인`}>
             <div className="value-chain-row">
-              {industry.flow.map((stage, index) => (
-                <div className="value-chain-unit" key={`${stage}-${index}`}>
+              {industry.stages.map((stage, index) => (
+                <div className="value-chain-unit" key={stage.id}>
                   <div className="stage-card">
                     <span>{String(index + 1).padStart(2, "0")}</span>
-                    <strong>{stage}</strong>
+                    <strong>{stage.title}</strong>
+                    {stage.description ? <small>{stage.description}</small> : null}
                   </div>
-                  {index < industry.flow.length - 1 ? (
+                  {index < industry.stages.length - 1 ? (
                     <div className="flow-arrow" aria-hidden="true">
                       <span>→</span>
                     </div>
@@ -214,8 +237,8 @@ export default async function IndustryDetailPage({ params }: { params: Promise<{
             </div>
             <div className="related-grid">
               {related.map((item) => (
-                <Link className="related-card" href={`/industries/${item.slug}`} key={item.slug}>
-                  <span>{item.code}</span>
+                <Link className="related-card" href={`/industries/${item.slug}`} key={item.id}>
+                  <span>{item.code} · {getIndustryBadge(item)}</span>
                   <strong>{item.title}</strong>
                   <p>{item.description}</p>
                   <b>지도 보기 →</b>

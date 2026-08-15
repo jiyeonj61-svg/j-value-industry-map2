@@ -1,17 +1,28 @@
 import Link from "next/link";
+import { FeaturedMap } from "@/components/FeaturedMap";
 import { IndustryExplorer } from "@/components/IndustryExplorer";
-import { categories, industries } from "@/lib/industries";
+import { industryIndex, industryStats } from "@/lib/industries";
 import { siteUrl } from "@/lib/site-url";
 
-export default function HomePage() {
-  const totalStages = industries.reduce((sum, industry) => sum + industry.flow.length, 0);
+type HomePageProps = {
+  searchParams: Promise<{ featured?: string | string[] }>;
+};
+
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const query = await searchParams;
+  const requestedFeatured = Array.isArray(query.featured) ? query.featured[0] : query.featured;
+  const initialFeatured = requestedFeatured && industryIndex.some((item) => item.slug === requestedFeatured)
+    ? requestedFeatured
+    : "ai-data-center";
+
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "WebSite",
+    "@type": "CollectionPage",
     name: "J개미 가치투자연구소 산업 밸류체인 지도",
     description: "산업의 제품, 돈, 협상력과 병목이 이동하는 구조를 보여주는 가치투자 산업 분석 플랫폼",
     inLanguage: "ko-KR",
     url: siteUrl,
+    numberOfItems: industryStats.total,
   };
 
   return (
@@ -37,43 +48,13 @@ export default function HomePage() {
               </a>
             </div>
             <div className="hero-proof" aria-label="서비스 핵심 정보">
-              <div><strong>{industries.length}</strong><span>핵심 산업</span></div>
-              <div><strong>{totalStages}+</strong><span>밸류체인 단계</span></div>
-              <div><strong>{categories.length}</strong><span>산업 카테고리</span></div>
+              <div><strong>{industryStats.core}</strong><span>핵심 산업</span></div>
+              <div><strong>{industryStats.total}</strong><span>전체 산업</span></div>
+              <div><strong>{industryStats.stages.toLocaleString("ko-KR")}+</strong><span>밸류체인 단계</span></div>
             </div>
           </div>
 
-          <div className="hero-map-card" aria-label="AI 데이터센터 밸류체인 예시">
-            <div className="map-card-header">
-              <div>
-                <span>FEATURED MAP</span>
-                <strong>AI 데이터센터</strong>
-              </div>
-              <span className="live-dot">핵심 산업</span>
-            </div>
-            <div className="hero-chain">
-              {[
-                ["01", "전력 생산"],
-                ["02", "송배전·변압기"],
-                ["03", "냉각·전력관리"],
-                ["04", "GPU·HBM·서버"],
-                ["05", "클라우드"],
-                ["06", "AI 소프트웨어"],
-                ["07", "기업 고객"],
-              ].map(([number, label], index, array) => (
-                <div className="hero-chain-row" key={number}>
-                  <span className="chain-number">{number}</span>
-                  <span className="chain-label">{label}</span>
-                  {index < array.length - 1 ? <span className="chain-line" aria-hidden="true" /> : null}
-                </div>
-              ))}
-            </div>
-            <div className="map-insight-grid">
-              <div><span>가격 결정력</span><strong>핵심장비·플랫폼</strong></div>
-              <div><span>주요 병목</span><strong>전력·냉각·가속기</strong></div>
-            </div>
-            <Link className="map-card-link" href="/industries/ai-data-center">AI 데이터센터 지도 보기 <span aria-hidden="true">→</span></Link>
-          </div>
+          <FeaturedMap items={industryIndex} initialSlug={initialFeatured} />
         </div>
       </section>
 
@@ -96,7 +77,7 @@ export default function HomePage() {
       </section>
 
       <div className="shell">
-        <IndustryExplorer />
+        <IndustryExplorer items={industryIndex} stats={industryStats} />
       </div>
 
       <section className="philosophy-section">

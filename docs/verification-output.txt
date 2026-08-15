@@ -1,0 +1,34 @@
+$ node scripts/lint-source.cjs
+소스 린트 통과: TypeScript/TSX 37개, 전체 텍스트 소스 38개
+
+$ NODE_PATH=/opt/nvm/versions/node/v22.16.0/lib/node_modules node scripts/validate-industries.cjs
+산업 데이터 검증 통과
+{
+  "totalIndustries": 247,
+  "coreIndustries": 30,
+  "baseIndustries": 172,
+  "themeIndustries": 75,
+  "totalStages": 1726,
+  "sectors": 12,
+  "validationErrors": 0,
+  "validationWarnings": 0,
+  "uniqueSlugs": 247,
+  "requiredSearchesPassed": 12,
+  "featuredMapCasesPassed": 10,
+  "preservedCoreSlugs": 30,
+  "aliasCasesPassed": 10
+}
+
+$ python CSS parser audit
+CSS rules: 628
+CSS parser errors: 0
+
+$ tsc -p /tmp/jvalue-typecheck/tsconfig.json
+Internal strict TypeScript check: PASS
+
+$ core preservation comparison
+{
+  "oldCount": 30,
+  "newCoreCount": 30,
+  "differenceCount": 0
+}

@@ -1,89 +1,116 @@
 # J개미 가치투자연구소 — 산업 밸류체인 지도
 
-기업을 분석하기 전에 산업의 제품·돈·협상력·병목이 이동하는 구조를 살펴보는 선택형 산업지도입니다.
+원재료·자금조달부터 최종 고객까지 제품, 서비스, 돈, 위험과 협상력이 이동하는 구조를 선택형 지도로 보여주는 Next.js 프로젝트입니다.
 
+## 현재 데이터 규모
 
-## 화면 미리보기
+- 전체 고유 산업: **247개**
+- 기존 핵심 산업: **30개**
+- 기본 산업: **172개**
+- 융합·테마 산업: **75개** — 핵심 산업 30개 포함
+- 새로 생성한 고유 산업: **217개**
+- 전체 밸류체인 단계: **1,726개**
+- 대분류: **12개**
 
-### 메인 화면
+모든 숫자는 `data/industries/index.ts`의 실제 데이터에서 자동 계산됩니다.
 
-![메인 화면](docs/preview-desktop.png)
+## 주요 기능
 
-### 모바일 화면
+### 산업 라이브러리
 
-<img src="docs/preview-mobile.png" alt="모바일 화면" width="390" />
+- `핵심 산업 30 / 전체 산업 / 기본 산업 / 융합·테마` 탭
+- 한글명, 영문명, 코드, 별칭, 검색어, 대분류, 카테고리 통합 검색
+- 대분류 드롭다운 필터
+- 추천순·가나다순 정렬
+- 최초 24개 노출 후 24개씩 더 보기
+- 검색·필터 변경 시 페이지 수 자동 초기화
+- 핵심·기본·융합 배지 구분
 
-### 산업 상세 화면
+### FEATURED MAP
 
-![AI 데이터센터 상세 화면](docs/preview-detail.png)
+- 기본 산업은 `AI 데이터센터`
+- 검색 가능한 산업 선택 팝오버
+- 모바일에서는 하단 모달 방식
+- 선택 시 페이지 이동 없이 코드, 산업명, 단계, 가격 결정력, 병목, CTA 전체 변경
+- 8단계 이상은 첫·마지막 단계를 포함해 7개로 균형 있게 축약
+- `?featured=solar` 같은 URL 상태 저장
+- 새로고침, 뒤로가기, 앞으로가기 대응
+- 잘못된 slug는 AI 데이터센터로 복구
 
-## 이번 1차 버전에 포함된 기능
+### 산업 상세페이지·SEO
 
-- 핵심 산업 30개와 6개 카테고리
-- 검색창 없이 카테고리 버튼과 산업 카드로 선택
-- 산업별 독립 상세 URL: `/industries/[slug]`
-- 산업별 핵심 밸류체인
-- 가격 결정력 후보, 병목 후보, 수익성 함정
-- 업황 선행지표
-- 관련 산업 및 이전·다음 산업 이동
-- DCF 계산기 연결
-- 모바일·태블릿 반응형 UI
-- 동적 메타데이터, sitemap.xml, robots.txt, JSON-LD
-- GitHub → Vercel 자동배포 구조
+- 전체 247개 산업을 `/industries/[slug]`에서 정적 생성
+- 기존 핵심 산업 30개의 slug 보존
+- 산업별 title, description, canonical, Open Graph
+- 자동 sitemap.xml과 robots.txt
+- 존재하지 않는 slug는 404
+- 이전 산업·다음 산업 이동
+- 상위 산업 및 관련 산업 연결
 
-## 30개 산업
+## 데이터 구조
 
-### AI·디지털 인프라
+```text
+data/
+└─ industries/
+   ├─ core.ts
+   ├─ base/
+   │  ├─ technology.ts
+   │  ├─ communication.ts
+   │  ├─ healthcare.ts
+   │  ├─ financials.ts
+   │  ├─ real-estate.ts
+   │  ├─ consumer-discretionary.ts
+   │  ├─ consumer-staples.ts
+   │  ├─ industrials.ts
+   │  ├─ materials.ts
+   │  ├─ energy.ts
+   │  └─ utilities.ts
+   ├─ themes/
+   │  ├─ ai-digital.ts
+   │  ├─ semiconductors.ts
+   │  ├─ energy-transition.ts
+   │  ├─ mobility-infrastructure.ts
+   │  ├─ next-healthcare.ts
+   │  └─ consumer-platforms.ts
+   ├─ aliases.ts
+   ├─ factory.ts
+   ├─ types.ts
+   ├─ validate.ts
+   └─ index.ts
+```
 
-1. AI 데이터센터
-2. 클라우드 컴퓨팅
-3. 생성형 AI·AI 에이전트
-4. 사이버보안
-5. 데이터 플랫폼·분석
+홈페이지에는 `IndustryIndexItem`만 전달하고, 산업 상세페이지에서만 전체 `Industry` 데이터를 사용합니다.
 
-### 반도체·첨단 제조
+## 데이터 검증
 
-6. AI 반도체
-7. HBM·고성능 메모리
-8. 반도체 장비
-9. 첨단 패키징
-10. 산업용 로봇·자동화
+다음 항목을 자동 검사합니다.
 
-### 에너지·전력
+- 중복 id, slug, code, 정규화 제목
+- 존재하지 않는 parent·related 참조
+- 존재하지 않는 alias 대상
+- 5단계 미만 밸류체인
+- 필수 설명·투자 관점·선행지표 누락
+- CTA 상세페이지 slug 존재 여부
+- 기존 핵심 산업 30개 slug 보존
+- 필수 검색어 12개
+- FEATURED MAP 대표 산업 10개
+- 주요 alias 연결
 
-11. 전력망·변압기
-12. 원전·SMR
-13. LNG
-14. 배터리·에너지저장장치
-15. 핵심광물·희토류
+```bash
+npm run validate:data
+```
 
-### 헬스케어·바이오
+전체 검사:
 
-16. 비만치료제
-17. 의료기기·로봇수술
-18. AI 진단·디지털 헬스
-19. 바이오의약품 CDMO
-20. 고령화 돌봄·의료서비스
+```bash
+npm run check
+```
 
-### 산업재·인프라
-
-21. 폐기물 처리
-22. 산업용 가스
-23. 조선·해운
-24. 물류·창고 자동화
-25. 우주·위성통신
-
-### 소비·플랫폼
-
-26. 결제 플랫폼
-27. 온라인 광고
-28. 외식·예약 플랫폼
-29. 골프산업
-30. 수집품·경매산업
+`npm run check`는 데이터 검증 → TypeScript 검사 → Next.js 프로덕션 빌드를 순서대로 실행합니다.
 
 ## 로컬 실행
 
-Node.js 20 이상을 권장합니다.
+Node.js 20 이상 환경을 권장합니다.
 
 ```bash
 npm install
@@ -92,26 +119,34 @@ npm run dev
 
 브라우저에서 `http://localhost:3000`을 엽니다.
 
-배포 전 검사:
+배포 전에는 다음을 실행합니다.
 
 ```bash
+npm run validate:data
 npm run typecheck
 npm run build
 ```
 
-## GitHub에 올리는 방법
+## GitHub 업로드
 
-1. GitHub에서 새 저장소를 만듭니다. 예: `j-value-industry-map`
-2. 압축을 풀고 이 폴더 안의 파일 전체를 저장소에 업로드합니다.
-3. `package.json`이 저장소 최상단에 있어야 합니다.
-4. Commit changes를 누릅니다.
+저장소 최상단에 `package.json`이 있어야 합니다.
 
-Git 명령어를 사용할 경우:
+```text
+j-value-industry-map/
+├─ package.json
+├─ app/
+├─ components/
+├─ data/
+├─ lib/
+└─ scripts/
+```
+
+Git 명령을 사용할 경우:
 
 ```bash
 git init
 git add .
-git commit -m "산업 밸류체인 지도 1차 버전"
+git commit -m "Expand industry map library and featured selector"
 git branch -M main
 git remote add origin https://github.com/사용자명/j-value-industry-map.git
 git push -u origin main
@@ -120,70 +155,37 @@ git push -u origin main
 ## Vercel 배포
 
 1. Vercel에서 **Add New → Project**를 누릅니다.
-2. 위 GitHub 저장소를 Import합니다.
+2. GitHub 저장소를 Import합니다.
 3. Framework Preset이 `Next.js`인지 확인합니다.
-4. Build Command와 Output Directory는 자동설정을 그대로 둡니다.
-5. 대표 도메인이 이미 준비된 경우에만 환경변수를 추가합니다.
+4. Build Command와 Output Directory는 기본값을 사용합니다.
+5. 대표 도메인이 준비된 경우에만 아래 환경변수를 설정합니다.
 
 ```text
-Name: NEXT_PUBLIC_SITE_URL
-Value: https://실제-대표-도메인
+NEXT_PUBLIC_SITE_URL=https://실제-대표-도메인
 ```
 
-예정 도메인을 사용할 경우:
+아직 도메인이 없다면 환경변수를 만들지 않아도 됩니다. 빈 값이나 프로토콜이 없는 값이 들어와도 `lib/site-url.ts`가 유효한 Vercel 주소 또는 기본 주소로 복구합니다.
 
-```text
-https://industry.jvaluedcf.com
-```
+## 자주 수정할 파일
 
-환경변수의 값은 비워 두지 마세요. 아직 도메인이 없다면 변수를 만들지 않아도 되며, 프로젝트가 Vercel 배포 주소를 자동으로 사용합니다. 실수로 빈 값이나 프로토콜 없는 주소를 넣더라도 빌드가 중단되지 않도록 URL 검증 로직이 포함되어 있습니다.
-
-6. Deploy를 누릅니다.
-7. 이후 GitHub의 `main` 브랜치에 코드를 올릴 때마다 Vercel이 자동으로 재배포합니다.
-
-## 가장 자주 수정할 파일
-
-### 산업 데이터
-
-`lib/industries.ts`
-
-산업명, 설명, 밸류체인, 가격 결정력, 병목, 수익성 함정, 선행지표를 이 파일에서 관리합니다.
-
-### 메인 화면
-
-`app/page.tsx`
-
-### 산업 상세 화면
-
-`app/industries/[slug]/page.tsx`
-
-### 전체 디자인
-
-`app/globals.css`
-
-### DCF 계산기 주소
-
-현재 `https://www.jvaluedcf.com/`으로 연결되어 있습니다.
-
-- `components/Header.tsx`
-- `app/page.tsx`
-- `app/methodology/page.tsx`
-
-## 권장 다음 개발 순서
-
-1. AI 데이터센터의 각 단계별 대표 상장기업·티커 연결
-2. 노드 클릭 시 고객·공급자·수익모델·대체재 패널 표시
-3. 제품 흐름 / 돈의 흐름 / 가격 결정력 / 병목 보기 전환
-4. 기업 카드에서 DCF 계산기로 티커 전달
-5. 산업별 출처·기준일·변경이력 추가
-6. 관리자용 산업 데이터 편집 화면 또는 Supabase 연동
+- 기존 핵심 산업 30개: `data/industries/core.ts`
+- 기본 산업: `data/industries/base/*.ts`
+- 융합·테마 산업: `data/industries/themes/*.ts`
+- 의미상 중복 alias: `data/industries/aliases.ts`
+- 데이터 타입: `data/industries/types.ts`
+- 데이터 검증: `data/industries/validate.ts`
+- FEATURED MAP: `components/FeaturedMap.tsx`
+- 산업 검색·필터: `components/IndustryExplorer.tsx`
+- 산업 카드: `components/IndustryCard.tsx`
+- 상세페이지: `app/industries/[slug]/page.tsx`
+- 전체 디자인: `app/globals.css`
 
 ## 기술 구성
 
 - Next.js App Router
 - React
 - TypeScript
+- 정적 산업 데이터
 - 외부 UI 라이브러리 없음
-- 별도 데이터베이스 없음
-
-산업 데이터는 현재 코드에 포함된 정적 데이터이므로 무료 Vercel 배포에 적합합니다.
+- 외부 API·데이터베이스 없음
+- GitHub + Vercel 배포 구조

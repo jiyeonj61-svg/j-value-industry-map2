@@ -1,12 +1,15 @@
 {
   "name": "j-value-industry-map",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "validate:data": "node scripts/validate-industries.cjs",
+    "check": "npm run lint && npm run validate:data && npm run typecheck && npm run build",
+    "lint": "node scripts/lint-source.cjs"
   },
   "dependencies": {
     "next": "16.2.11",
@@ -14,9 +17,9 @@
     "react-dom": "19.2.0"
   },
   "devDependencies": {
-    "@types/node": "^22.15.0",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
-    "typescript": "^5.8.3"
+    "@types/node": "22.15.0",
+    "@types/react": "19.2.0",
+    "@types/react-dom": "19.2.0",
+    "typescript": "5.8.3"
   }
 }
